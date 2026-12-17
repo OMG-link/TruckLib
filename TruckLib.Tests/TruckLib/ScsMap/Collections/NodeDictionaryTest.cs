@@ -9,8 +9,40 @@ using System.Numerics;
 
 namespace TruckLib.Tests.TruckLib.ScsMap.Collections
 {
+    [CollectionDefinition("Navigation node index", DisableParallelization = true)]
+    public class NavigationIndexCollection { }
+
+    [Collection("Navigation node index")]
     public class NodeDictionaryTest
     {
+        [Fact]
+        public void NavigationDefersTheIndexUntilTheFirstSpatialQuery()
+        {
+            const string mode = "LinkEts2Nav.NavigationOnly";
+            AppContext.TryGetSwitch(mode, out var previous);
+            Map map;
+            try
+            {
+                AppContext.SetSwitch(mode, true);
+                map = new Map();
+            }
+            finally { AppContext.SetSwitch(mode, previous); }
+
+            var node = map.AddNode(new(5, 0, 5));
+            node.Move(new(15, 0, 15));
+            Assert.Same(node, map.Nodes[node.Uid]);
+            Assert.Null(map.Nodes.Tree);
+            Parallel.For(0, 8, _ => Assert.Same(node, Assert.Single(map.Nodes.Within(10, 10, 20, 20))));
+            Assert.NotNull(map.Nodes.Tree);
+
+            node.Move(new(35, 0, 35));
+            Assert.Empty(map.Nodes.Within(10, 10, 20, 20));
+            Assert.Same(node, Assert.Single(map.Nodes.Within(30, 30, 40, 40)));
+            Assert.True(map.Nodes.Remove(node.Uid));
+            node.Move(new(5, 0, 5));
+            Assert.Empty(map.Nodes.Within(0, 0, 50, 50));
+        }
+
         [Fact]
         public void Add()
         {

@@ -427,12 +427,12 @@ namespace TruckLib.ScsMap
 
         private void UpdateEnvelope()
         {
+            var tree = (Parent as Map)?.Nodes.Tree;
+            int count = tree?.Count ?? 0;
+            tree?.Delete(this);
             envelope = new(position.X, position.Z, position.X, position.Z);
-            if (Parent is Map map)
-            {
-                map.Nodes.Tree.Delete(this);
-                map.Nodes.Tree.Insert(this);
-            }
+            if (tree is not null && tree.Count < count)
+                tree.Insert(this);
         }
     }
 }
